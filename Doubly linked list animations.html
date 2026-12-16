@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Doubly linked list animations</title>
+<meta name="claude:search" content="An animated whiteboard of a doubly linear linked list in C, drawn lecture-style with head and first pointer boxes, base addresses under every box and prev|data|next nodes. Pick a function (InsertFirst, InsertLast, InsertAtPos, DeleteFirst, DeleteLast, DeleteAtPos, Display, Count or the whole main) and a case such as empty list, one node, first, last, middle or invalid position, then play it step by step while the matching line of C code lights up with its if/else result. Like a data-structures visualizer or animated GIF set for practising linked list coding.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15171c);--ink:light-dark(#141414,#ecebe6);--muted:light-dark(#62656b,#9a9ea6);--line:light-dark(#e2e0d8,#2c2f37);--card:light-dark(#f6f5f0,#1d2027);--box:light-dark(#ffffff,#1d2027);--arrow:light-dark(#1f5fd6,#6ea0ff);--mark:light-dark(#ffe14d,#7a6600);--red:light-dark(#d43c3c,#ff6b6b);--green:light-dark(#0f7a45,#4fd18b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1280px;margin:0 auto;padding:22px 16px 48px}
+h1{font:700 clamp(30px,4.5vw,46px)/1.05 Kalam,cursive;margin:0 0 6px}
+.sub{color:var(--muted);margin:0 0 18px;max-width:75ch}
+.tabs,.cases{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+button{font:600 15px Inter,system-ui,sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--box);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--arrow);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.cases{align-items:center}
+.cases span{font-size:14px;color:var(--muted);margin-right:2px}
+.cases button{min-height:40px;border-radius:999px;font-size:14px;padding:0 14px}
+.cases button.on{background:var(--arrow);border-color:var(--arrow);color:#fff}
+.board{border:1.5px solid var(--line);border-radius:14px;overflow-x:auto;background:var(--bg);margin-top:4px}
+.board svg{display:block;width:100%;min-width:1100px;height:auto}
+.legend{font-size:13px;color:var(--muted);margin:8px 2px 0}
+</style>
+<div class="wrap">
+<h1>Doubly linked list, step by step</h1>
+<p class="sub">Doubly linear linked list, drawn the lecture way. Each node is prev | data | next, head is at 60, first is at 50 and holds 60, and the nodes are at 100…700 holding 11, 21, 51, 101, 111, 121, 151. Pick a function, then a case. Every if/else branch has its own case. Press Play, or step with ← → and Space.</p>
+<div class="tabs" id="tabs"></div>
+<div class="cases" id="cases"></div>
+<div class="board"><svg id="svg" viewBox="0 0 1600 430" role="img" aria-label="Linked list diagram"></svg></div>
+<p class="legend">Number under a box = its base address · prev / next cells hold the address they point to · upper arrows = next, lower arrows = prev · yellow = what just changed or is being read · red = freed memory · in the code, ✓ true / ✗ false shows which way an if or loop went.</p>
+
+<style>
+.panel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,470px);gap:14px;margin-top:14px;align-items:start}
+@media(max-width:900px){.panel{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border-radius:14px;padding:16px 18px}
+.stepno{font-size:13px;color:var(--muted)}
+.cap{font-size:17px;line-height:1.5;margin:4px 0 0;min-height:52px}
+.mono{font:700 15px/1.5 "JetBrains Mono",ui-monospace,monospace}
+.out{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--ink);color:var(--bg);white-space:pre-wrap;overflow-wrap:anywhere;max-height:220px;overflow:auto}
+.scal{margin-top:12px;padding:8px 12px;border-radius:10px;background:var(--box);border:1px solid var(--line)}
+.controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
+.controls #play{background:var(--arrow);border-color:var(--arrow);color:#fff;min-width:96px}
+label{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);min-height:44px}
+select{font:16px Inter,sans-serif;min-height:40px;border-radius:8px;border:1.5px solid var(--line);background:var(--box);color:var(--ink);padding:0 8px}
+input[type=checkbox]{width:20px;height:20px;accent-color:var(--arrow)}
+.card h2{font:700 22px Kalam,cursive;margin:16px 0 4px}
+.card ul{margin:0;padding-left:20px}
+.card li{margin:5px 0;font-size:15px}
+.codehead{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.codehead h2{margin:0}
+.code{font:500 13.5px/1.6 "JetBrains Mono",ui-monospace,monospace;background:var(--box);border:1px solid var(--line);border-radius:10px;padding:8px 0;margin-top:10px;max-height:560px;overflow:auto}
+.ln{display:block;white-space:pre;padding:0 12px}
+.ln b{display:inline-block;width:2.6em;color:var(--muted);font-weight:500;user-select:none}
+.ln.on{background:var(--mark)}
+.tf{font-weight:700;margin-left:10px}
+.tf.t{color:var(--green)}.tf.f{color:var(--red)}
+.hidecode{color:var(--muted);font-size:15px;margin:10px 0 0}
+</style>
+<div class="panel">
+ <div class="card">
+  <div class="stepno" id="stepno"></div>
+  <p class="cap" id="cap"></p>
+  <div class="scal mono" id="scal" hidden></div>
+  <div class="out mono" id="out" hidden></div>
+  <div class="controls">
+   <button id="reset" title="Back to step 1">⏮ Reset</button>
+   <button id="prev">◀ Prev</button>
+   <button id="play">▶ Play</button>
+   <button id="next">Next ▶</button>
+   <label>Speed <select id="speed"><option value="0.6">Slow</option><option value="1" selected>Normal</option><option value="1.7">Fast</option></select></label>
+  </div>
+  <h2>Before you code it</h2>
+  <ul id="edges"></ul>
+ </div>
+ <div class="card">
+  <div class="codehead"><h2 id="fname">Code</h2><label><input type="checkbox" id="showcode" checked> Show code</label></div>
+  <div class="code" id="code"></div>
+  <p class="hidecode" id="hidecode" hidden>Code hidden. Try writing the line for each step yourself, then tick Show code to check.</p>
+ </div>
+</div>
+</div>
+
+<script type="text/plain" id="src">#include <stdio.h>
+#include <stdlib.h>
+
+typedef struct node
+{
+    int data;
+    struct node *next;
+    struct node *prev;
+}NODE , *PNODE , **PPNODE;
+
+void InsertFirst(PPNODE first , int iNo)
+{
+    PNODE newn = NULL;
+    newn = (PNODE)malloc(sizeof(NODE));
+
+    newn->data = iNo;
+    newn->next = NULL;
+    newn->prev = NULL;
+
+    if (*first == NULL)
+    {
+        *first = newn;
+    }
+    else
+    {
+        newn->next = *first;
+        (*first)->prev = newn;
+        *first = newn;
+    }
+}
+
+void InsertLast(PPNODE first , int iNo)
+{
+    PNODE newn = NULL;
+    PNODE temp = NULL;
+
+    newn = (PNODE)malloc(sizeof(NODE));
+
+    newn->data = iNo;
+    newn->next = NULL;
+    newn->prev = NULL;
+
+    if (*first == NULL)
+    {
+        *first = newn;
+    }
+    else
+    {
+        temp = *first;
+        while(temp->next != NULL)
+        {
+            temp = temp->next;
+        }
+
+        temp->next = newn;
+        newn->prev = temp;
+    }
+}
+
+void DeleteFirst(PPNODE first)
+{
+    if (*first == NULL)     // If LL is Empty
+    {
+        return;
+    }
+    else if((*first)->next == NULL)     // If LL has One Node
+    {
+        free(*first);
+        *first = NULL;
+    }
+    else                    // If LL has More than one Node
+    {
+        *first = (*first)->next;
+        free((*first)->prev);
+        (*first)->prev = NULL;
+    }
+}
+
+void DeleteLast(PPNODE first)
+{
+    PNODE temp = NULL;
+
+    if (*first == NULL)     // If LL is Empty
+    {
+        return;
+    }
+    else if((*first)->next == NULL)     // If LL has One Node
+    {
+        free(*first);
+        *first = NULL;
+    }
+    else                    // If LL has More than one Node
+    {
+        temp = *first;
+        while(temp->next != NULL)
+        {
+            temp = temp->next;
+        }
+
+        temp->prev->next = NULL;
+        free(temp);
+    }
+}
+
+void Display(PNODE first)
+{
+    printf("Elements of the Linked List are : \n");
+
+    printf("NULL <=> ");
+    while(first != NULL)
+    {
+        printf("| %d | <=> ",first->data);
+        first = first->next;
+    }
+    printf("NULL\n");
+}
+
+int Count(PNODE first)
+{
+    int iCount = 0;
+
+    while(first != NULL)
+    {
+        iCount++;
+        first = first->next;
+    }
+
+    return iCount;
+}
+
+void InsertAtPos(PPNODE first , int iNo , int iPos)
+{
+    int iSize = 0, i = 0;
+    PNODE newn = NULL;
+    PNODE temp = NULL;
+
+    iSize = Count(*first);
+
+    if((iPos < 1) || (iPos > iSize + 1))
+    {
+        printf("Invalid Position\n");
+        return;
+    }
+
+    if(iPos == 1)
+    {
+        InsertFirst(first , iNo);
+    }
+    else if(iPos == iSize + 1)
+    {
+        InsertLast(first , iNo);
+    }
+    else
+    {
+        newn = (PNODE)malloc(sizeof(NODE));
+
+        newn->data = iNo;
+        newn->next = NULL;
+        newn->prev = NULL;
+
+        temp = *first;
+        for(i = 1 ; i < iPos - 1 ; i++)
+        {
+            temp = temp->next;
+        }
+
+        newn->next = temp->next;
+        temp->next->prev = newn;
+        temp->next = newn;
+        newn->prev = temp;
+    }
+}
+
+void DeleteAtPos(PPNODE first , int iPos)
+{
+    int iSize = 0, i = 0;
+    PNODE temp = NULL;
+
+    iSize = Count(*first);
+
+    if((iPos < 1) || (iPos > iSize))
+    {
+        printf("Invalid Position\n");
+        return;
+    }
+
+    if(iPos == 1)
+    {
+        DeleteFirst(first);
+    }
+    else if(iPos == iSize)
+    {
+        DeleteLast(first);
+    }
+    else
+    {
+        temp = *first;
+        for(i = 1 ; i < iPos - 1 ; i++)
+        {
+            temp = temp->next;
+        }
+
+        temp->next = temp->next->next;
+        free(temp->next->prev);
+        temp->next->prev = temp;
+    }
+}
+
+int main()
+{
+    PNODE head = NULL;
+    int iRet = 0;
+
+    InsertFirst(&head , 51);
+    InsertFirst(&head , 21);
+    InsertFirst(&head , 11);
+
+    Display(head);
+    iRet = Count(head);
+    printf("Number of Nodes are : %d\n",iRet);
+
+    InsertLast(&head , 101);
+    InsertLast(&head , 111);
+
+    Display(head);
+    iRet = Count(head);
+    printf("Number of Nodes are : %d\n",iRet);
+
+    InsertAtPos(&head , 105 , 5);
+
+    Display(head);
+    iRet = Count(head);
+    printf("Number of Nodes are : %d\n",iRet);
+
+    DeleteAtPos(&head , 4);
+
+    Display(head);
+    iRet = Count(head);
+    printf("Number of Nodes are : %d\n",iRet);
+
+    DeleteFirst(&head);
+    DeleteLast(&head);
+
+    Display(head);
+    iRet = Count(head);
+    printf("Number of Nodes are : %d\n",iRet);
+
+    return EXIT_SUCCESS;
+}
+</script>
+<script>
+{
+const SRC=document.getElementById('src').textContent.replace(/^\n/,'').split('\n');
+const FN=[['InsertFirst',11,30],['InsertLast',32,58],['DeleteFirst',60,77],['DeleteLast',79,103],['Display',105,116],['Count',118,129],['InsertAtPos',131,172],['DeleteAtPos',174,207],['main',209,249]];
+const DATA=[11,21,51,101,111,121,151];
+const NX0=190,DX=175,NY=120,NW=150,NH=44,NY2=275;
+const HX=30,HY=120,HW=80,FX=30,FY=290;
+const SIDE={newn:'bottom'};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const ROOM=" (The nodes slide right only to make room on the board. In memory nothing moves.)";
+
+function startState(kind){
+ const d=kind==='full'?DATA:kind==='one'?[11]:[];
+ return{nodes:d.map((v,i)=>({addr:(i+1)*100,data:v,next:i<d.length-1?(i+2)*100:null,prev:i>0?i*100:null,slot:i})),head:d.length?100:null,vars:{},scal:{},gap:null};
+}
+function relayout(st){
+ st.nodes=st.nodes.filter(n=>!n.freed);
+ const by={};st.nodes.forEach(n=>by[n.addr]=n);
+ let a=st.head,i=0;while(a!=null){const n=by[a];n.slot=i++;delete n.pos;a=n.next}
+ st.gap=null;
+}
+function ctxFor(kind,noPP){
+ const st=startState(kind);if(noPP)st.noPP=true;
+ const c={st,steps:[],mute:false,
+  snap(cap,lines=[],hl=[],cond){if(!c.mute)c.steps.push({...clone(st),cap,lines:[].concat(lines),hl,cond})},
+  node:a=>st.nodes.find(n=>n.addr===a)};
+ return c;
+}
+const newAddr=st=>Math.max(0,...st.nodes.map(n=>n.addr))+100;
+const len=st=>{let k=0,a=st.head;while(a!=null){k++;a=st.nodes.find(n=>n.addr===a).next}return k};
+function chain(st){const out=[];let a=st.head;while(a!=null){const n=st.nodes.find(x=>x.addr===a);out.push(n.data);a=n.next}return out.length?'NULL ⇄ '+out.join(' ⇄ ')+' ⇄ NULL':'head = NULL (empty)'}
+function tidy(c){c.st.vars={};relayout(c.st)}
+function alloc(c,no,slot,useGap){const st=c.st,a=newAddr(st);
+ if(useGap)st.gap=slot;
+ st.nodes.push({addr:a,data:no,next:null,prev:null,pos:{x:NX0+slot*DX,y:NY2}});st.vars.newn=a;return a}
+
+/* ---------- InsertFirst ---------- */
+function insFirst(c,no){const st=c.st;
+ c.snap(`Call InsertFirst(first, ${no}). first holds 60, the address of head, and iNo = ${no}.`,11,['first']);
+ const has=st.head!=null,a=alloc(c,no,0,has);
+ c.snap(`malloc gives a new node, say at ${a}. Store ${no} in data, and NULL in BOTH next and prev. A doubly node has two links.${has?ROOM:''}`,[13,14,16,17,18],['v.newn','n'+a]);
+ if(!has){
+  c.snap("*first is NULL (head holds NULL), so the list is empty and the if-block runs.",20,['head'],'T');
+  st.head=a;c.snap(`*first = newn → head now stores ${a}. Its prev and next both stay NULL.`,22,['head']);
+ }else{
+  const h=st.head;
+  c.snap(`*first is ${h}, not NULL, so the else-block runs.`,20,['head'],'F');
+  c.node(a).next=h;c.snap(`newn->next = *first → the new node's next gets ${h}.`,26,[`n${a}.next`]);
+  c.node(h).prev=a;c.snap(`(*first)->prev = newn → the old first node (${h}) now points BACK to ${a}. This is the extra line a doubly list needs.`,27,[`n${h}.prev`]);
+  st.head=a;c.snap(`*first = newn → head now stores ${a}. Do this last: before this line, *first still meant ${h}.`,28,['head']);
+ }
+ tidy(c);c.snap(`InsertFirst ends. ${chain(st)}.`,30);
+}
+/* ---------- InsertLast ---------- */
+function insLast(c,no){const st=c.st;
+ c.snap(`Call InsertLast(first, ${no}). first holds 60, the address of head.`,32,['first']);
+ const a=alloc(c,no,len(st),false);
+ c.snap(`malloc gives a new node at ${a}. Store ${no}, next = NULL, prev = NULL. temp is declared, still NULL.`,[34,35,37,39,40,41],['v.newn','n'+a]);
+ if(st.head==null){
+  c.snap("*first is NULL, so the list is empty and the if-block runs.",43,['head'],'T');
+  st.head=a;c.snap(`*first = newn → head stores ${a}.`,45,['head']);
+ }else{
+  c.snap(`*first is ${st.head}, not NULL, so walk to the last node.`,43,['head'],'F');
+  st.vars.temp=st.head;c.snap(`temp = *first → temp = ${st.head}.`,49,['v.temp']);
+  let t=st.head;
+  while(c.node(t).next!=null){const nx=c.node(t).next;st.vars.temp=nx;
+   c.snap(`temp->next is ${nx}, not NULL → temp = temp->next = ${nx}.`,[50,52],[`n${t}.next`,'v.temp'],'T');t=nx}
+  c.snap(`temp->next is NULL → the loop stops. temp is ON the last node (${t}).`,50,[`n${t}.next`],'F');
+  c.node(t).next=a;c.snap(`temp->next = newn → ${t}'s next becomes ${a}.`,55,[`n${t}.next`]);
+  c.node(a).prev=t;c.snap(`newn->prev = temp → ${a} points BACK to ${t}. Without this line you could walk forward to ${no} but never back.`,56,[`n${a}.prev`]);
+ }
+ tidy(c);c.snap(`InsertLast ends. ${chain(st)}.`,58);
+}
+/* ---------- DeleteFirst ---------- */
+function delFirst(c){const st=c.st;
+ c.snap("Call DeleteFirst(first). first holds 60, the address of head.",60,['first']);
+ if(st.head==null){c.snap("*first is NULL, so the list is empty.",62,['head'],'T');c.snap("return. There is nothing to delete.",64);return}
+ c.snap(`*first is ${st.head}, not NULL.`,62,['head'],'F');
+ const h=st.head;
+ if(c.node(h).next==null){
+  c.snap("(*first)->next is NULL, so there is exactly one node.",66,[`n${h}.next`],'T');
+  c.node(h).freed=true;c.snap(`free(*first) → node ${h} is released.`,68,['n'+h]);
+  st.head=null;c.snap("*first = NULL → the list is empty.",69,['head']);
+ }else{
+  const nx=c.node(h).next;
+  c.snap(`(*first)->next is ${nx}, so there is more than one node. The else-block runs.`,66,[`n${h}.next`],'F');
+  st.head=nx;c.snap(`*first = (*first)->next → head = ${nx}. Node ${h} is still reachable through ${nx}'s prev.`,73,['head',`n${h}.next`]);
+  c.node(h).freed=true;c.snap(`free((*first)->prev) → *first is ${nx}, and its prev is ${h}, so node ${h} is freed. No temp needed: the prev link remembered it.`,74,['n'+h,`n${nx}.prev`]);
+  c.node(nx).prev=null;c.snap(`(*first)->prev = NULL → ${nx}'s prev no longer points at freed memory. ${nx} is the new first node.`,75,[`n${nx}.prev`]);
+ }
+ tidy(c);c.snap(`DeleteFirst ends. ${chain(st)}.`,77);
+}
+/* ---------- DeleteLast ---------- */
+function delLast(c){const st=c.st;
+ c.snap("Call DeleteLast(first). first holds 60, the address of head. temp = NULL.",[79,81],['first']);
+ if(st.head==null){c.snap("*first is NULL, so the list is empty.",83,['head'],'T');c.snap("return. There is nothing to delete.",85);return}
+ c.snap(`*first is ${st.head}, not NULL.`,83,['head'],'F');
+ const h=st.head;
+ if(c.node(h).next==null){
+  c.snap("(*first)->next is NULL, so there is exactly one node.",87,[`n${h}.next`],'T');
+  c.node(h).freed=true;c.snap(`free(*first) → node ${h} is released.`,89,['n'+h]);
+  st.head=null;c.snap("*first = NULL → the list is empty.",90,['head']);
+ }else{
+  c.snap(`(*first)->next is ${c.node(h).next}, so there is more than one node.`,87,[`n${h}.next`],'F');
+  st.vars.temp=h;c.snap(`temp = *first → temp = ${h}.`,94,['v.temp']);
+  let t=h;
+  while(c.node(t).next!=null){const nx=c.node(t).next;st.vars.temp=nx;
+   c.snap(`temp->next is ${nx}, not NULL → temp = ${nx}.`,[95,97],[`n${t}.next`,'v.temp'],'T');t=nx}
+  c.snap(`temp->next is NULL → stop ON the last node (${t}). Unlike singly, we don't need the second-last node: prev can reach it.`,95,[`n${t}.next`],'F');
+  const p=c.node(t).prev;c.node(p).next=null;
+  c.snap(`temp->prev->next = NULL → go back to ${p} through prev and cut its next link. ${p} is now last.`,100,[`n${t}.prev`,`n${p}.next`]);
+  c.node(t).freed=true;c.snap(`free(temp) → node ${t} is released.`,101,['n'+t]);
+ }
+ tidy(c);c.snap(`DeleteLast ends. ${chain(st)}.`,103);
+}
+/* ---------- Display ---------- */
+function display(c){const st=c.st;st.noPP=true;
+ st.vars.first=st.head;if(st.out===undefined)st.out='';
+ c.snap(`Call Display(head). first is a plain PNODE holding a COPY of head (${st.head??'NULL'}). Moving it never changes head.`,105,['v.first']);
+ st.out+='Elements of the Linked List are : \n';c.snap("Print the heading.",107);
+ st.out+='NULL <=> ';c.snap("Print NULL <=> : nothing comes before the first node.",109);
+ let a=st.head;
+ while(a!=null){const n=c.node(a);st.out+=`| ${n.data} | <=> `;
+  c.snap(`first is ${a}, not NULL → print ${n.data}.`,[110,112],[`n${a}.data`,'v.first'],'T');
+  a=n.next;st.vars.first=a;
+  c.snap(`first = first->next → first = ${a??'NULL'}.`,113,[`n${n.addr}.next`,'v.first'])}
+ c.snap(st.head==null?"first is NULL straight away (empty list).":"first is NULL → the loop ends.",110,['v.first'],'F');
+ st.out+='NULL\n';tidy(c);c.snap("Print NULL. Display ends, and head was never touched.",115);
+}
+/* ---------- Count ---------- */
+function count(c){const st=c.st;st.noPP=true;
+ st.vars.first=st.head;
+ c.snap(`Call Count(head). first is a COPY of head (${st.head??'NULL'}).`,118,['v.first']);
+ st.scal.iCount=0;c.snap("iCount = 0.",120);
+ let a=st.head;
+ while(a!=null){const n=c.node(a);st.scal.iCount++;
+  c.snap(`first is ${a}, not NULL → iCount++ → ${st.scal.iCount}.`,[122,124],['n'+a,'v.first'],'T');
+  a=n.next;st.vars.first=a;
+  c.snap(`first = first->next → first = ${a??'NULL'}.`,125,[`n${n.addr}.next`,'v.first'])}
+ c.snap(st.head==null?"first is NULL straight away (empty list).":"first is NULL → the loop ends.",122,['v.first'],'F');
+ const r=st.scal.iCount;tidy(c);c.snap(`return iCount → ${r}.`,128);delete st.scal.iCount;
+ return r;
+}
+/* ---------- InsertAtPos ---------- */
+function insAtPos(c,no,pos){const st=c.st;
+ st.scal.iSize=0;st.scal.i=0;
+ c.snap(`Call InsertAtPos(first, ${no}, ${pos}). Locals: iSize = 0, i = 0, newn = NULL, temp = NULL.`,[131,133,134,135],['first']);
+ const n=len(st);st.scal.iSize=n;
+ c.snap(`iSize = Count(*first) → ${n}.`,137);
+ const bad=pos>n+1||pos<1;
+ c.snap(`Is iPos (${pos}) < 1, or > iSize+1 (${n+1})? ${bad?'Yes, so the position is invalid.':'No, so the position is valid (1 to '+(n+1)+').'}`,139,[],bad?'T':'F');
+ if(bad){st.out='Invalid Position';c.snap('printf("Invalid Position").',141);c.snap("return. The list is unchanged.",142);st.scal={};return}
+ if(pos===1){c.snap("iPos == 1 → insert at the front.",145,[],'T');c.snap("Call InsertFirst(first, iNo).",147);
+  delete st.scal.i;insFirst(c,no);st.scal={};c.snap("Back in InsertAtPos. Done.",172);return}
+ c.snap(`iPos == 1? No (${pos}).`,145,[],'F');
+ if(pos===n+1){c.snap(`iPos == iSize+1 (${n+1}) → insert after the last node.`,149,[],'T');c.snap("Call InsertLast(first, iNo).",151);
+  delete st.scal.i;insLast(c,no);st.scal={};c.snap("Back in InsertAtPos. Done.",172);return}
+ c.snap(`iPos == iSize+1 (${n+1})? No, so this is a middle insert and the else-block runs.`,149,[],'F');
+ const a=alloc(c,no,pos-1,true);
+ c.snap(`malloc gives the new node at ${a}. Store ${no}, next = NULL, prev = NULL.${ROOM}`,[155,157,158,159],['v.newn','n'+a]);
+ st.vars.temp=st.head;c.snap(`temp = *first → temp = ${st.head}.`,161,['v.temp']);
+ let t=st.head,i=1;
+ for(;i<pos-1;i++){st.scal.i=i;const nx=c.node(t).next;st.vars.temp=nx;
+  c.snap(`i = ${i} < iPos−1 (${pos-1}) → temp = temp->next = ${nx}.`,[162,164],[`n${t}.next`,'v.temp'],'T');t=nx}
+ st.scal.i=i;
+ c.snap(`i = ${i}, not < ${pos-1} → the loop ends. temp is on node ${pos-1} (${t}), just before position ${pos}.`,162,['v.temp'],'F');
+ const after=c.node(t).next;
+ c.node(a).next=after;c.snap(`newn->next = temp->next → ${a}'s next = ${after}. (Arrow 1 of 4)`,167,[`n${a}.next`,`n${t}.next`]);
+ c.node(after).prev=a;c.snap(`temp->next->prev = newn → ${after} points BACK to ${a}. temp->next is still ${after} here. (Arrow 2 of 4)`,168,[`n${after}.prev`]);
+ c.node(t).next=a;c.snap(`temp->next = newn → ${t}'s next becomes ${a}. (Arrow 3 of 4) Lines 167–168 had to come first, because they used temp->next.`,169,[`n${t}.next`]);
+ c.node(a).prev=t;c.snap(`newn->prev = temp → ${a} points BACK to ${t}. (Arrow 4 of 4)`,170,[`n${a}.prev`]);
+ tidy(c);st.scal={};c.snap(`InsertAtPos ends. ${chain(st)}.`,172);
+}
+/* ---------- DeleteAtPos ---------- */
+function delAtPos(c,pos){const st=c.st;
+ st.scal.iSize=0;st.scal.i=0;
+ c.snap(`Call DeleteAtPos(first, ${pos}). Locals: iSize = 0, i = 0, temp = NULL.`,[174,176,177],['first']);
+ const n=len(st);st.scal.iSize=n;
+ c.snap(`iSize = Count(*first) → ${n}.`,179);
+ const bad=pos>n||pos<1;
+ c.snap(`Is iPos (${pos}) < 1, or > iSize (${n})? ${bad?'Yes, so the position is invalid.':'No, so the position is valid (1 to '+n+').'}`,181,[],bad?'T':'F');
+ if(bad){st.out='Invalid Position';c.snap('printf("Invalid Position").',183);c.snap("return. The list is unchanged.",184);st.scal={};return}
+ if(pos===1){c.snap("iPos == 1 → delete the first node.",187,[],'T');c.snap("Call DeleteFirst(first).",189);
+  delete st.scal.i;delFirst(c);st.scal={};c.snap("Back in DeleteAtPos. Done.",207);return}
+ c.snap(`iPos == 1? No (${pos}).`,187,[],'F');
+ if(pos===n){c.snap(`iPos == iSize (${n}) → delete the last node.`,191,[],'T');c.snap("Call DeleteLast(first).",193);
+  delete st.scal.i;delLast(c);st.scal={};c.snap("Back in DeleteAtPos. Done.",207);return}
+ c.snap(`iPos == iSize (${n})? No, so this is a middle delete and the else-block runs.`,191,[],'F');
+ st.vars.temp=st.head;c.snap(`temp = *first → temp = ${st.head}.`,197,['v.temp']);
+ let t=st.head,i=1;
+ for(;i<pos-1;i++){st.scal.i=i;const nx=c.node(t).next;st.vars.temp=nx;
+  c.snap(`i = ${i} < iPos−1 (${pos-1}) → temp = temp->next = ${nx}.`,[198,200],[`n${t}.next`,'v.temp'],'T');t=nx}
+ st.scal.i=i;
+ c.snap(`i = ${i}, not < ${pos-1} → the loop ends. temp is on node ${pos-1} (${t}), just before the node to delete.`,198,['v.temp'],'F');
+ const del=c.node(t).next,after=c.node(del).next;
+ c.node(t).next=after;c.snap(`temp->next = temp->next->next → ${t}'s next = ${after}. Node ${del} is skipped going forward.`,203,[`n${t}.next`,`n${del}.next`]);
+ c.node(del).freed=true;c.snap(`free(temp->next->prev) → temp->next is now ${after}, and its prev is still ${del}, so node ${del} is freed. No second pointer needed.`,204,['n'+del,`n${after}.prev`]);
+ c.node(after).prev=t;c.snap(`temp->next->prev = temp → ${after} points BACK to ${t}. Both directions are fixed.`,205,[`n${after}.prev`]);
+ tidy(c);st.scal={};c.snap(`DeleteAtPos ends. ${chain(st)}.`,207);
+}
+/* ---------- main ---------- */
+function runMain(c){const st=c.st;st.out='';
+ c.snap("main starts: PNODE head = NULL; iRet = 0. The list is empty. (Inside each call, first = &head = 60.)",[211,212],['head']);
+ const call=(f,line,cap,hl=[])=>{c.mute=true;f();c.mute=false;st.vars={};c.snap(`${cap} ${chain(st)}.`,line,hl)};
+ const cnt=(l1,l2)=>{let r;call(()=>{r=count(c)},l1,"Count(head) walks the list.");st.scal={iRet:r};st.out+=`Number of Nodes are : ${r}\n`;c.snap(`iRet = ${r}, printed.`,l2)};
+ call(()=>insFirst(c,51),214,"InsertFirst(&head, 51): the list is empty, so the if-block runs.",['head']);
+ call(()=>insFirst(c,21),215,"InsertFirst(&head, 21): else-block. 21 goes in front, and 51's prev points back to it.",['head']);
+ call(()=>insFirst(c,11),216,"InsertFirst(&head, 11): else-block again.",['head']);
+ call(()=>display(c),218,"Display(head).");cnt(219,220);
+ call(()=>insLast(c,101),222,"InsertLast(&head, 101): walk to 51, link next and prev.");
+ call(()=>insLast(c,111),223,"InsertLast(&head, 111).");
+ call(()=>display(c),225,"Display(head).");cnt(226,227);
+ call(()=>insAtPos(c,105,5),229,"InsertAtPos(&head, 105, 5): iSize = 5, so this is a middle insert. 105 goes before 111, with 4 arrows changed.");
+ call(()=>display(c),231,"Display(head).");cnt(232,233);
+ call(()=>delAtPos(c,4),235,"DeleteAtPos(&head, 4): a middle delete, so 101 is removed.");
+ call(()=>display(c),237,"Display(head).");cnt(238,239);
+ call(()=>delFirst(c),241,"DeleteFirst(&head): 11 is removed.");
+ call(()=>delLast(c),242,"DeleteLast(&head): 111 is removed.");
+ call(()=>display(c),244,"Display(head).");cnt(245,246);
+ c.snap("return EXIT_SUCCESS. The program ends. Open any tab to see one of these calls step by step.",248);
+}
+
+const OPS=[
+ {name:'InsertFirst',cases:[['List has nodes','full',c=>insFirst(c,5)],['Empty list','empty',c=>insFirst(c,11)]],
+  edges:["Empty: just *first = newn.","Else: three lines. newn->next = *first, (*first)->prev = newn, *first = newn. The middle one is new in doubly.","Move head last, because the line before it uses *first."]},
+ {name:'InsertLast',cases:[['List has nodes','full',c=>insLast(c,201)],['Empty list','empty',c=>insLast(c,101)]],
+  edges:["Same walk as singly: while(temp->next != NULL).","Two links at the end: temp->next = newn AND newn->prev = temp.","Forgetting the prev line still prints correctly, so it's an easy bug to miss."]},
+ {name:'InsertAtPos',cases:[['Middle (pos 4)','full',c=>insAtPos(c,75,4)],['pos 1 → InsertFirst','full',c=>insAtPos(c,5,1)],['pos iSize+1 → InsertLast','full',c=>insAtPos(c,201,8)],['Invalid (pos 10)','full',c=>insAtPos(c,75,10)]],
+  edges:["Valid: 1 to iSize + 1.","A middle insert changes 4 arrows: 2 forward (next) and 2 backward (prev).","Lines 167–168 use temp->next (the old node), so they must come before temp->next = newn."]},
+ {name:'DeleteFirst',cases:[['Many nodes','full',c=>delFirst(c)],['One node','one',c=>delFirst(c)],['Empty list','empty',c=>delFirst(c)]],
+  edges:["Three cases, same as singly.","No temp needed: after head moves, (*first)->prev still holds the old node.","Set (*first)->prev = NULL after freeing, or the new first node points at freed memory."]},
+ {name:'DeleteLast',cases:[['Many nodes','full',c=>delLast(c)],['One node','one',c=>delLast(c)],['Empty list','empty',c=>delLast(c)]],
+  edges:["The one-node case is still needed: temp->prev would be NULL there.","Walk to the LAST node (temp->next != NULL). prev gives you the one before it.","temp->prev->next = NULL, then free(temp)."]},
+ {name:'DeleteAtPos',cases:[['Middle (pos 4)','full',c=>delAtPos(c,4)],['pos 1 → DeleteFirst','full',c=>delAtPos(c,1)],['pos iSize → DeleteLast','full',c=>delAtPos(c,7)],['Invalid (pos 9)','full',c=>delAtPos(c,9)]],
+  edges:["Valid: 1 to iSize.","No temp2: after the forward bypass, temp->next->prev still points at the victim.","Fix both directions: temp->next skips forward, temp->next->prev points back."]},
+ {name:'Display',noPP:true,cases:[['List has nodes','full',c=>display(c)],['Empty list','empty',c=>display(c)]],
+  edges:["Same walk as singly. Only the output uses <=>.","Takes PNODE: it only reads.","Try it yourself: print backwards by walking to the last node, then following prev."]},
+ {name:'Count',noPP:true,cases:[['List has nodes','full',c=>count(c)],['Empty list','empty',c=>count(c)]],
+  edges:["Identical to singly Count: it only follows next.","Empty list returns 0.","InsertAtPos and DeleteAtPos call it to check the position."]},
+ {name:'main()',noPP:true,cases:[['Whole program','empty',c=>runMain(c)]],
+  edges:["One step per call. Open a tab to see that call in detail.","Calls that change the list pass &head. Display and Count pass head.","The final output matches the compiled program."]}
+];
+
+function slotX(st,n){return NX0+(n.slot+(st.gap!=null&&n.slot>=st.gap?1:0))*DX}
+function layout(st){
+ const L={};
+ st.nodes.forEach(n=>{const p=n.pos||{x:slotX(st,n),y:NY};L['n'+n.addr]={x:p.x,y:p.y,o:n.freed?.45:1}});
+ const inList=st.nodes.filter(n=>!n.freed&&!n.pos).length+(st.gap!=null?1:0);
+ const groups={};
+ for(const [name,val] of Object.entries(st.vars)){const k=(SIDE[name]||'top')+':'+val;(groups[k]=groups[k]||[]).push(name)}
+ for(const names of Object.values(groups))names.forEach((name,i)=>{
+  const val=st.vars[name],side=SIDE[name]||'top';
+  let nx,ny;
+  if(val!=null&&L['n'+val]){nx=L['n'+val].x;ny=L['n'+val].y}else{nx=NX0+inList*DX;ny=NY}
+  const off=(i-(names.length-1)/2)*80;
+  L['v'+name]=side==='top'?{x:nx+75+off,y:ny-72,ax:nx+75+off*.3,o:1}:{x:nx+20,y:ny+NH+34,ax:nx+20,o:1};
+ });
+ return L;
+}
+// arrow geometry: next uses the upper lane (y+14), prev the lower lane (y+30)
+function arrow(x1,y1,x2,y2,o,red,arch){
+ const cls=red?'ar red':'ar',m=`marker-end="url(#${red?'hr':'h'})"`;
+ if(arch){const mx=(x1+x2)/2,cy=arch;return `<path d="M${x1},${y1} Q${mx},${cy} ${x2},${y2}" fill="none" class="${cls}" opacity="${o}" ${m}/>`}
+ return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${cls}" opacity="${o}" ${m}/>`;
+}
+const GAP=DX-NW;
+function nextArrow(p,t,o,red){const x1=p.x+NW,y1=p.y+14,x2=t.x,y2=t.y+14;
+ const arch=Math.abs(y1-y2)<5&&x2-x1>GAP+20?y1-62:0;return arrow(x1,y1,x2,y2,o,red,arch)}
+function prevArrow(p,t,o,red){const x1=p.x,y1=p.y+30,x2=t.x+NW,y2=t.y+30;
+ const arch=Math.abs(y1-y2)<5&&x1-x2>GAP+20?y1+62:0;return arrow(x1,y1,x2,y2,o,red,arch)}
+const cell=(x,y,w,h,txt,on,cls='num')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" class="${on?'cell on':'cell'}"/><text x="${x+w/2}" y="${y+h/2+5}" class="${cls}" text-anchor="middle">${txt}</text>`;
+
+const svg=document.getElementById('svg');
+function draw(F,st){
+ const hl=new Set(st.hl),H=k=>hl.has(k);
+ let s=`<style>.cell{fill:var(--box);stroke:var(--ink);stroke-width:2}.cell.on{fill:var(--mark)}.num{font:700 17px 'JetBrains Mono',monospace;fill:var(--ink)}.sm{font:700 13px 'JetBrains Mono',monospace;fill:var(--ink)}.addr{font:500 14px 'JetBrains Mono',monospace;fill:var(--muted)}.lbl{font:700 19px Kalam,cursive;fill:var(--ink)}.ar{stroke:var(--arrow);stroke-width:2.3}.ar.red{stroke:var(--red);stroke-dasharray:6 5}.fr .cell{stroke:var(--red)}.frt{font:700 16px Kalam,cursive;fill:var(--red)}</style>
+ <defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--arrow)"/></marker><marker id="hr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="var(--red)"/></marker></defs>`;
+ const freed=a=>st.nodes.find(n=>n.addr===a)?.freed;
+ s+=cell(HX,HY,HW,NH,st.head??'NULL',H('head'));
+ s+=`<text x="${HX+HW/2}" y="${HY-12}" class="lbl" text-anchor="middle">head</text><text x="${HX+24}" y="${HY+NH+20}" class="addr" text-anchor="middle">60</text>`;
+ if(!st.noPP){
+  s+=cell(FX,FY,HW,NH,'60',H('first'));
+  s+=`<text x="${FX}" y="${FY-12}" class="lbl">first</text><text x="${FX+HW/2}" y="${FY+NH+20}" class="addr" text-anchor="middle">50</text>`;
+  s+=arrow(FX+65,FY,FX+65,HY+NH+2,1,false,0);
+ }
+ for(const n of st.nodes){const p=F['n'+n.addr];if(!p)continue;
+  const all=H('n'+n.addr);
+  s+=`<g opacity="${p.o}" class="${n.freed?'fr':''}">`+cell(p.x,p.y,50,NH,n.prev??'NULL',all||H(`n${n.addr}.prev`),'sm')+cell(p.x+50,p.y,50,NH,n.data,all||H(`n${n.addr}.data`))+cell(p.x+100,p.y,50,NH,n.next??'NULL',all||H(`n${n.addr}.next`),'sm')+
+   `<text x="${p.x+75}" y="${p.y+NH+20}" class="addr" text-anchor="middle">${n.addr}</text>`+
+   (n.freed?`<line x1="${p.x}" y1="${p.y}" x2="${p.x+NW}" y2="${p.y+NH}" stroke="var(--red)" stroke-width="2.5"/><line x1="${p.x+NW}" y1="${p.y}" x2="${p.x}" y2="${p.y+NH}" stroke="var(--red)" stroke-width="2.5"/><text x="${p.x+NW-2}" y="${p.y-8}" class="frt" text-anchor="end">free()</text>`:'')+`</g>`}
+ if(st.head!=null&&F['n'+st.head]){const t=F['n'+st.head];const x1=HX+HW,y1=HY+14,x2=t.x,y2=t.y+14;
+  s+=arrow(x1,y1,x2,y2,t.o,freed(st.head),Math.abs(y1-y2)<5&&x2-NX0>GAP?y1-62:0)}
+ for(const n of st.nodes){const p=F['n'+n.addr];if(!p)continue;
+  if(n.next!=null&&F['n'+n.next]){const t=F['n'+n.next];s+=nextArrow(p,t,Math.min(p.o,t.o),freed(n.next))}
+  if(n.prev!=null&&F['n'+n.prev]){const t=F['n'+n.prev];s+=prevArrow(p,t,Math.min(p.o,t.o),freed(n.prev))}}
+ for(const [name,val] of Object.entries(st.vars)){const v=F['v'+name];if(!v)continue;
+  const bottom=SIDE[name]==='bottom';
+  s+=`<g opacity="${v.o}">`+cell(v.x-35,v.y,70,28,val??'NULL',H('v.'+name),'sm');
+  s+=`<text x="${v.x}" y="${bottom?v.y+48:v.y-8}" class="lbl" text-anchor="middle">${name}</text>`;
+  if(val!=null&&F['n'+val]){const t=F['n'+val];s+=bottom?arrow(v.x,v.y,v.ax,t.y+NH+2,1,freed(val),0):arrow(v.x,v.y+28,v.ax,t.y-2,1,freed(val),0)}
+  s+=`</g>`}
+ svg.innerHTML=s;
+}
+
+const $=id=>document.getElementById(id);
+let op=0,cs=0,steps=[],i=0,cur={},raf=0,timer=0,playing=false,lastFn=null;
+const DUR=650,STEP=1900;
+function codeView(st){
+ const box=$('code');
+ const show=$('showcode').checked;box.hidden=!show;$('hidecode').hidden=show;
+ let f=lastFn;
+ if(st.lines.length){f=FN.find(([,a,b])=>st.lines[0]>=a&&st.lines[0]<=b)||f}
+ if(!f)return;lastFn=f;
+ $('fname').textContent=f[0]==='main'?'main()':f[0]+'()';
+ if(!show)return;
+ const on=new Set(st.lines);let html='';
+ for(let n=f[1];n<=f[2];n++){
+  const badge=st.cond&&n===st.lines[0]?`<span class="tf ${st.cond==='T'?'t':'f'}">${st.cond==='T'?'✓ true':'✗ false'}</span>`:'';
+  html+=`<span class="ln${on.has(n)?' on':''}"><b>${n}</b>${esc(SRC[n-1]||' ')}${badge}</span>`}
+ box.innerHTML=html;
+ const el=box.querySelector('.ln.on');
+ if(el)box.scrollTop=Math.max(0,el.offsetTop-box.clientHeight/2+el.offsetHeight);
+}
+function ui(){
+ const st=steps[i];
+ $('stepno').textContent=`${OPS[op].name} · ${OPS[op].cases[cs][0]} · step ${i+1} of ${steps.length}`;
+ $('cap').textContent=st.cap;
+ const sc=$('scal'),keys=Object.keys(st.scal||{});
+ sc.hidden=!keys.length;sc.textContent=keys.map(k=>`${k} = ${st.scal[k]}`).join('   ·   ');
+ const o=$('out');o.hidden=st.out===undefined;o.textContent='Output:\n'+(st.out||'');o.scrollTop=o.scrollHeight;
+ $('prev').disabled=i===0;$('next').disabled=i===steps.length-1;
+ $('play').textContent=playing?'❚❚ Pause':'▶ Play';
+ codeView(st);
+}
+function go(n){
+ if(n<0||n>=steps.length)return;
+ i=n;const st=steps[i],tgt=layout(st),from=cur,t0=performance.now();
+ cancelAnimationFrame(raf);
+ const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+ const tick=now=>{
+  const t=reduce?1:Math.min(1,(now-t0)/DUR),e=t<.5?2*t*t:1-((-2*t+2)**2)/2,F={};
+  for(const k in tgt){const b=tgt[k],a=from[k]||{...b,o:0};F[k]={};for(const p in b)F[k][p]=a[p]!=null?a[p]+(b[p]-a[p])*e:b[p]}
+  cur=F;draw(F,st);if(t<1)raf=requestAnimationFrame(tick)};
+ raf=requestAnimationFrame(tick);ui();
+}
+function stop(){playing=false;clearTimeout(timer);ui()}
+function loop(){if(!playing)return;if(i>=steps.length-1){stop();return}go(i+1);timer=setTimeout(loop,STEP/+$('speed').value)}
+function play(){if(playing){stop();return}playing=true;if(i>=steps.length-1)go(0);ui();timer=setTimeout(loop,STEP/+$('speed').value)}
+function load(k,c,auto){
+ op=k;cs=c;const O=OPS[k],[,kind,run]=O.cases[c];
+ const ctx=ctxFor(kind,O.noPP);run(ctx);steps=ctx.steps;
+ i=0;playing=false;clearTimeout(timer);cancelAnimationFrame(raf);lastFn=null;
+ cur=layout(steps[0]);draw(cur,steps[0]);
+ document.querySelectorAll('#tabs button').forEach((b,j)=>b.classList.toggle('on',j===k));
+ $('cases').innerHTML='<span>Case:</span>'+O.cases.map((x,j)=>`<button data-c="${j}" class="${j===c?'on':''}">${x[0]}</button>`).join('');
+ $('edges').innerHTML=O.edges.map(e=>`<li>${esc(e)}</li>`).join('');
+ ui();if(auto)play();
+}
+$('tabs').innerHTML=OPS.map((o,k)=>`<button data-k="${k}">${o.name}</button>`).join('');
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)load(+b.dataset.k,0,true)});
+$('cases').addEventListener('click',e=>{const b=e.target.closest('button');if(b)load(op,+b.dataset.c,true)});
+$('prev').onclick=()=>{stop();go(i-1)};
+$('next').onclick=()=>{stop();go(i+1)};
+$('reset').onclick=()=>{stop();go(0)};
+$('play').onclick=play;
+$('showcode').onchange=ui;
+document.addEventListener('keydown',e=>{if(e.target.tagName==='SELECT')return;
+ if(e.key==='ArrowRight'){stop();go(i+1)}else if(e.key==='ArrowLeft'){stop();go(i-1)}else if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();play()}});
+load(0,0,false);
+}
+</script>
+</body>
+</html>
